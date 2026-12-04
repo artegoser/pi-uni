@@ -47,6 +47,14 @@ try:
             return page.evaluate('JSON.parse(localStorage.getItem("logistor-trip"))')
 
         expect(page.get_by_role('heading', name='Куда едем?')).to_be_visible()
+        road_layers = page.locator('#map .road-casing, #map .road-surface')
+        assert road_layers.count() == 2
+        casing, surface = road_layers.all()
+        assert casing.get_attribute('class') == 'road-casing'
+        assert surface.get_attribute('class') == 'road-surface'
+        geometry = casing.get_attribute('d')
+        assert geometry == surface.get_attribute('d')
+        assert geometry and geometry.startswith('M')
         shot('01-start')
         click('add-base')
         search_address('Садовая')

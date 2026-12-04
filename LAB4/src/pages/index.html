@@ -1300,7 +1300,8 @@ const km = (d) => (d / 1000).toFixed(1).replace(".", ",");
 function map(result = null, select = false) {
   let buildings = "",
     parks = "",
-    road = "",
+    roadSegments = [],
+    oneWayArrows = "",
     route = "",
     markers = "";
   for (let j of [-1, 3])
@@ -1311,11 +1312,11 @@ function map(result = null, select = false) {
         buildings += `<rect x="${x + (k % 2) * 40}" y="${y + Math.floor(k / 2) * 29}" width="31" height="23" rx="3" fill="#dedbd2" stroke="#cecbc2" stroke-width=".6"/>`;
     }
   for (let x of [56, 156, 258, 350])
-    road += `<path d="M${x} -155V65M${x} 327V545" stroke="#cdd1ca" stroke-width="13"/><path d="M${x} -155V65M${x} 327V545" stroke="#fffdf7" stroke-width="10"/>`;
+    roadSegments.push(`M${x} -155V65M${x} 327V545`);
   for (let y of [-15, 407])
-    road += `<path d="M-20 ${y}H410" stroke="#cdd1ca" stroke-width="13"/><path d="M-20 ${y}H410" stroke="#fffdf7" stroke-width="10"/>`;
+    roadSegments.push(`M-20 ${y}H410`);
   for (let y of [65, 145, 236, 327])
-    road += `<path d="M-20 ${y}H56M350 ${y}H410" stroke="#cdd1ca" stroke-width="13"/><path d="M-20 ${y}H56M350 ${y}H410" stroke="#fffdf7" stroke-width="10"/>`;
+    roadSegments.push(`M-20 ${y}H56M350 ${y}H410`);
   for (let y = 0; y < 3; y++)
     for (let x = 0; x < 3; x++) {
       let xx = pts[y * 4 + x][0] + 12,
@@ -1337,15 +1338,18 @@ function map(result = null, select = false) {
   for (const [a, b, one] of roads) {
     let [x, y] = pts[a],
       [u, v] = pts[b];
-    road += `<path d="M${x} ${y}L${u} ${v}" stroke="#cdd1ca" stroke-width="13"/><path d="M${x} ${y}L${u} ${v}" stroke="#fffdf7" stroke-width="10"/>`;
+    roadSegments.push(`M${x} ${y}L${u} ${v}`);
     if (one) {
       let dx = (u - x) / Math.hypot(u - x, v - y),
         dy = (v - y) / Math.hypot(u - x, v - y),
         mx = (x + u) / 2,
         my = (y + v) / 2;
-      road += `<path d="M${mx - dx * 3 - dy * 3} ${my - dy * 3 + dx * 3}L${mx + dx * 3} ${my + dy * 3}L${mx - dx * 3 + dy * 3} ${my - dy * 3 - dx * 3}" stroke="#9b9e93" stroke-width="1.1" fill="none"/>`;
+      oneWayArrows += `<path d="M${mx - dx * 3 - dy * 3} ${my - dy * 3 + dx * 3}L${mx + dx * 3} ${my + dy * 3}L${mx - dx * 3 + dy * 3} ${my - dy * 3 - dx * 3}" stroke="#9b9e93" stroke-width="1.1" fill="none"/>`;
     }
   }
+  // Draw every casing first so no road edge cuts across a crossing.
+  const roadGeometry = roadSegments.join(" ");
+  const road = `<path class="road-casing" d="${roadGeometry}" stroke="#cdd1ca" stroke-width="13"/><path class="road-surface" d="${roadGeometry}" stroke="#fffdf7" stroke-width="10"/>${oneWayArrows}`;
   if (result) {
     let used = new Set(),
       white = "",
